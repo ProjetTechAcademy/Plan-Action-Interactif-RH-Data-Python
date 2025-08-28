@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plan d'Action Interactif : RH & Data</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals with Bordeaux/Rose/Fuchsia Accents -->
+    <!-- Application Structure Plan: A dashboard-style SPA featuring a central, interactive timeline. Clicking a month dynamically updates a details panel and a skills radar chart. This task-oriented, chronological structure is the most intuitive way to present a 6-month plan, making it easy for the user to track progress and understand the requirements for each phase without being overwhelmed. The structure prioritizes clarity and motivation. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: 6-month plan -> Goal: Organize/Change -> Viz: Interactive Timeline (HTML/CSS/JS) -> Interaction: Click to update content -> Justification: Intuitive navigation for a time-based plan.
+        - Report Info: Monthly skills development -> Goal: Change/Compare -> Viz: Radar Chart (Chart.js/Canvas) -> Interaction: Updates on month selection -> Justification: Visually represents multi-faceted skill growth over time, which is highly motivating.
+        - Report Info: Certifications & Jobs -> Goal: Inform -> Viz: Static Info Cards (HTML/Tailwind) -> Interaction: None -> Justification: Provides essential, non-temporal context that supports the user's overall goal.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #4a4a4a;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 40vh;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            width: 2px;
+            background-color: #d1d5db;
+            top: 2rem;
+            bottom: -2rem;
+            left: 1.1rem;
+            z-index: -1;
+        }
+        .timeline-item:last-child::after {
+            display: none;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8">
+        
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-red-800">Feuille de Route : De RH à HR Data Analyst</h1>
+            <p class="mt-2 text-lg text-gray-600">Un plan d'action interactif sur 6 mois pour Mathilde</p>
+        </header>
+
+        <section id="profile" class="mb-12 bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">Point de Départ : Profil Actuel</h2>
+            <div class="grid md:grid-cols-3 gap-6 text-center">
+                <div class="bg-rose-50 p-4 rounded-md">
+                    <h3 class="font-bold text-rose-700">Expertise Fonctionnelle</h3>
+                    <p class="text-sm text-gray-600">Paie & SIRH</p>
+                </div>
+                <div class="bg-rose-50 p-4 rounded-md">
+                    <h3 class="font-bold text-rose-700">Gestion de Projets</h3>
+                    <p class="text-sm text-gray-600">Pilotage de projets digitaux</p>
+                </div>
+                <div class="bg-rose-50 p-4 rounded-md">
+                    <h3 class="font-bold text-rose-700">Formation</h3>
+                    <p class="text-sm text-gray-600">Bac+5 Stratégie RH & Digitale</p>
+                </div>
+            </div>
+            <p class="mt-6 text-center text-gray-700">L'objectif est de capitaliser sur cette base solide en y ajoutant une expertise en **Data Science avec Python** pour accéder à des rôles à forte valeur ajoutée.</p>
+        </section>
+
+        <main class="lg:grid lg:grid-cols-12 lg:gap-12">
+            <nav class="lg:col-span-3 mb-8 lg:mb-0">
+                <h3 class="text-xl font-semibold text-gray-700 mb-4">Chronologie</h3>
+                <ol id="timeline-nav" class="relative">
+                </ol>
+            </nav>
+
+            <div class="lg:col-span-9">
+                <div id="content-display" class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 min-h-[500px]">
+                    <div class="md:grid md:grid-cols-2 md:gap-8">
+                        <div class="mb-6 md:mb-0">
+                            <h2 id="month-title" class="text-2xl font-bold text-red-800 mb-4"></h2>
+                            <p class="text-lg font-semibold text-gray-700 mb-1">🎯 Objectif du mois :</p>
+                            <p id="month-objective" class="mb-4 text-gray-600"></p>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <h4 class="font-semibold text-gray-800">📚 Formation :</h4>
+                                    <p id="month-training" class="text-gray-600"></p>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-gray-800">💡 Projet Concret :</h4>
+                                    <p id="month-project" class="text-gray-600"></p>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-gray-800">🛠️ Outils :</h4>
+                                    <p id="month-tools" class="text-gray-600"></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold text-center text-gray-700 mb-2">Progression des Compétences</h3>
+                            <div class="chart-container">
+                                <canvas id="skillsChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <section id="outcomes" class="mt-12">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-8">Résultats & Opportunités</h2>
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                    <h3 class="text-xl font-semibold text-red-800 mb-4">🎓 Certifications Clés</h3>
+                    <ul id="certifications-list" class="space-y-3">
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                    <h3 class="text-xl font-semibold text-red-800 mb-4">💼 Métiers Cibles</h3>
+                    <ul id="jobs-list" class="space-y-3">
+                    </ul>
+                </div>
+            </div>
+             <div class="mt-8 bg-rose-600 text-white p-6 rounded-lg shadow-md text-center">
+                <h3 class="text-2xl font-bold mb-2">✅ En 6 mois, vous aurez :</h3>
+                <p class="text-rose-100">Un socle Python & Data solide, une certification reconnue, un portfolio concret et un nouveau positionnement professionnel différenciant.</p>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const planData = [
+                {
+                    month: "Mois 1",
+                    title: "Fondations Python & Data",
+                    objective: "Maîtriser les bases pour manipuler les données.",
+                    training: "“Python pour la Data” (OpenClassrooms, Udemy ou Coursera). Notions : variables, boucles, fonctions, pandas, numpy.",
+                    project: "Charger et nettoyer un fichier Excel de paie ou d’absences. Calculer des indicateurs simples (salaire moyen, etc.).",
+                    tools: "Jupyter Notebook, Anaconda.",
+                    skills: [2, 0, 0, 0, 1]
+                },
+                {
+                    month: "Mois 2",
+                    title: "Data Visualisation & BI",
+                    objective: "Présenter clairement les données.",
+                    training: "Power BI (Microsoft Learn) et Matplotlib/Seaborn en Python.",
+                    project: "Construire un tableau de bord RH (taux de turnover, pyramide des âges, égalité H/F).",
+                    tools: "Power BI, Python.",
+                    skills: [3, 2, 0, 0, 1]
+                },
+                {
+                    month: "Mois 3",
+                    title: "Statistiques & Analyse RH",
+                    objective: "Comprendre et expliquer les tendances.",
+                    training: "Statistiques appliquées avec Python (Coursera – IBM Data Science). Bases : moyenne, médiane, corrélations.",
+                    project: "Étudier les facteurs du turnover (ancienneté, salaire, service) et identifier les corrélations.",
+                    tools: "Python (pandas, scipy).",
+                    skills: [3, 3, 2, 0, 2]
+                },
+                {
+                    month: "Mois 4",
+                    title: "Machine Learning (bases)",
+                    objective: "Prédire des comportements simples.",
+                    training: "Machine Learning avec scikit-learn (Coursera, Kaggle). Concepts : régression, classification.",
+                    project: "Prédire la probabilité de départ d’un salarié avec un jeu de données RH fictif.",
+                    tools: "Python (scikit-learn).",
+                    skills: [4, 3, 3, 2, 2]
+                },
+                {
+                    month: "Mois 5",
+                    title: "Certification & Portfolio",
+                    objective: "Obtenir une preuve officielle de compétences.",
+                    training: "Préparation et passage de la certification choisie.",
+                    project: "Publier 3 projets RH & Data (paie, absentéisme, turnover) sur LinkedIn/GitHub avec dashboards et code documenté.",
+                    tools: "GitHub, LinkedIn.",
+                    skills: [4, 4, 3, 2, 4]
+                },
+                {
+                    month: "Mois 6",
+                    title: "Positionnement & Réseautage",
+                    objective: "Valoriser le profil et se projeter.",
+                    training: "Participation à des webinaires et meetups sur le People Analytics.",
+                    project: "Refonte du CV et optimisation de LinkedIn. Postuler à des offres ciblées.",
+                    tools: "Réseaux professionnels.",
+                    skills: [4, 4, 3, 2, 5]
+                }
+            ];
+
+            const certifications = [
+                { name: "Microsoft Data Analyst Associate (Power BI)", desc: "Très demandé pour le reporting RH." },
+                { name: "Google Data Analytics Certificate", desc: "Solide pour acquérir les bases." },
+                { name: "IBM Data Science Professional Certificate", desc: "Orienté Python et data science." }
+            ];
+
+            const jobs = [
+                { name: "People Analytics / HR Data Analyst", desc: "Analyser les données RH (turnover, performance, etc.)." },
+                { name: "Consultante RH & Data", desc: "Accompagner les DRH dans la mise en place de dashboards." },
+                { name: "SIRH Data Specialist", desc: "Fiabiliser les données et déployer des outils analytiques." },
+                { name: "Data Analyst transverse", desc: "Élargir le champ d'action au-delà des RH." }
+            ];
+
+            const timelineNav = document.getElementById('timeline-nav');
+            const monthTitle = document.getElementById('month-title');
+            const monthObjective = document.getElementById('month-objective');
+            const monthTraining = document.getElementById('month-training');
+            const monthProject = document.getElementById('month-project');
+            const monthTools = document.getElementById('month-tools');
+            const certificationsList = document.getElementById('certifications-list');
+            const jobsList = document.getElementById('jobs-list');
+            
+            let currentMonthIndex = 0;
+            let skillsChart;
+
+            function updateContent(index) {
+                const data = planData[index];
+                monthTitle.textContent = `${data.month} : ${data.title}`;
+                monthObjective.textContent = data.objective;
+                monthTraining.textContent = data.training;
+                monthProject.textContent = data.project;
+                monthTools.textContent = data.tools;
+
+                document.querySelectorAll('#timeline-nav li').forEach((li, i) => {
+                    const button = li.querySelector('button');
+                    const circle = li.querySelector('div');
+                    if (i === index) {
+                        button.classList.remove('text-gray-500');
+                        button.classList.add('text-rose-600', 'font-bold');
+                        circle.classList.remove('bg-gray-300');
+                        circle.classList.add('bg-rose-600');
+                    } else {
+                        button.classList.remove('text-rose-600', 'font-bold');
+                        button.classList.add('text-gray-500');
+                        circle.classList.remove('bg-rose-600');
+                        circle.classList.add('bg-gray-300');
+                    }
+                });
+
+                updateChart(index);
+            }
+
+            function createTimeline() {
+                planData.forEach((item, index) => {
+                    const li = document.createElement('li');
+                    li.classList.add('mb-8', 'relative', 'timeline-item');
+                    
+                    const circle = document.createElement('div');
+                    circle.classList.add('absolute', 'w-6', 'h-6', 'rounded-full', 'mt-1.5', '-left-3', 'border-4', 'border-white', 'transition-colors', 'duration-300');
+                    
+                    const button = document.createElement('button');
+                    button.classList.add('text-left', 'pl-10', 'transition-colors', 'duration-300');
+                    button.dataset.index = index;
+                    
+                    const time = document.createElement('time');
+                    time.classList.add('block', 'text-sm', 'font-normal', 'leading-none', 'text-gray-400');
+                    time.textContent = item.month;
+                    
+                    const h3 = document.createElement('h3');
+                    h3.classList.add('text-lg', 'font-semibold');
+                    h3.textContent = item.title;
+                    
+                    button.appendChild(time);
+                    button.appendChild(h3);
+                    li.appendChild(circle);
+                    li.appendChild(button);
+                    
+                    timelineNav.appendChild(li);
+                });
+            }
+
+            function populateLists() {
+                certifications.forEach(cert => {
+                    const li = document.createElement('li');
+                    li.classList.add('flex', 'items-start');
+                    li.innerHTML = `<span class="text-rose-500 mr-3 mt-1">🎓</span><div><h4 class="font-semibold text-gray-800">${cert.name}</h4><p class="text-sm text-gray-500">${cert.desc}</p></div>`;
+                    certificationsList.appendChild(li);
+                });
+
+                jobs.forEach(job => {
+                    const li = document.createElement('li');
+                    li.classList.add('flex', 'items-start');
+                    li.innerHTML = `<span class="text-rose-500 mr-3 mt-1">💼</span><div><h4 class="font-semibold text-gray-800">${job.name}</h4><p class="text-sm text-gray-500">${job.desc}</p></div>`;
+                    jobsList.appendChild(li);
+                });
+            }
+
+            timelineNav.addEventListener('click', (e) => {
+                const button = e.target.closest('button');
+                if (button && button.dataset.index) {
+                    currentMonthIndex = parseInt(button.dataset.index);
+                    updateContent(currentMonthIndex);
+                }
+            });
+
+            function createChart() {
+                const ctx = document.getElementById('skillsChart').getContext('2d');
+                skillsChart = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Python', 'BI/Viz', 'Statistiques', 'Machine Learning', 'Portfolio/Projets'],
+                        datasets: [{
+                            label: 'Niveau de Compétence',
+                            data: planData[0].skills,
+                            backgroundColor: 'rgba(225, 29, 72, 0.2)', /* Rose-600 avec transparence */
+                            borderColor: 'rgb(225, 29, 72)', /* Rose-600 */
+                            pointBackgroundColor: 'rgb(225, 29, 72)',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgb(225, 29, 72)'
+                        }]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: 5,
+                                ticks: {
+                                    stepSize: 1,
+                                    display: false
+                                },
+                                pointLabels: {
+                                    font: {
+                                        size: 12
+                                    }
+                                },
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.05)'
+                                },
+                                angleLines: {
+                                    color: 'rgba(0, 0, 0, 0.05)'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+
+            function updateChart(index) {
+                skillsChart.data.datasets[0].data = planData[index].skills;
+                skillsChart.update();
+            }
+
+            createTimeline();
+            populateLists();
+            createChart();
+            updateContent(0);
+        });
+    </script>
+</body>
+</html>
